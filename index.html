@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Biologando · Biologia com o Prof. Joallyson</title>
+  <meta name="description" content="Atividades semanais de Biologia, Sinapses, vistos, notas e perguntas ao professor.">
+  <meta name="theme-color" content="#1a9a52">
+  <link rel="icon" href="img/icone-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="img/icone-apple-180.png">
+  <link rel="manifest" href="app.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Biologando">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Tela de login / cadastro -->
+  <section id="tela-login" class="tela-login hidden">
+    <div class="caixa-login">
+      <div class="marca">
+        <span class="logo"></span>
+        <div>
+          <div class="marca-nome">Bio<span>logando</span></div>
+          <div class="marca-sub" style="color:var(--suave)">Biologia com o Prof. Joallyson</div>
+        </div>
+      </div>
+
+      <form id="form-entrar" class="card">
+        <h3>Entrar</h3>
+        <label for="ent-login">Usuário</label>
+        <input id="ent-login" autocomplete="username" required placeholder="ex.: maria.silva">
+        <label for="ent-senha">Senha</label>
+        <input id="ent-senha" type="password" autocomplete="current-password" required>
+        <div class="acoes"><button class="btn" style="width:100%">Entrar</button></div>
+        <div id="ent-msg"></div>
+      </form>
+
+      <form id="form-cadastro" class="card hidden">
+        <h3>Criar conta de aluno</h3>
+        <label for="cad-nome">Nome completo</label>
+        <input id="cad-nome" required maxlength="80">
+        <label for="cad-login">Usuário (sem espaços)</label>
+        <input id="cad-login" required pattern="[a-zA-Z0-9._\-]{3,30}" placeholder="ex.: maria.silva" autocomplete="username">
+        <label for="cad-turma">Turma</label>
+        <select id="cad-turma" required></select>
+        <label for="cad-senha">Senha (mínimo 6 caracteres)</label>
+        <input id="cad-senha" type="password" minlength="6" required autocomplete="new-password">
+        <label>Escolha seu avatar</label>
+        <div class="avatares" id="cad-avatares"></div>
+        <div class="acoes"><button class="btn" style="width:100%">Criar conta</button></div>
+        <div id="cad-msg"></div>
+      </form>
+
+      <div class="troca">
+        <button id="btn-troca" type="button">Ainda não tenho conta</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Aplicativo (aluno ou professor) -->
+  <div id="app" class="hidden">
+    <header class="topo">
+      <div class="topo-inner">
+        <div class="marca">
+          <span class="logo"></span>
+          <div style="min-width:0">
+            <div class="marca-nome">Bio<span>logando</span></div>
+            <div class="marca-sub" id="topo-sub"></div>
+          </div>
+        </div>
+        <button class="avatar-btn" id="btn-avatar" title="Meu perfil"></button>
+        <button class="btn-sair" id="btn-sair">Sair</button>
+      </div>
+    </header>
+    <main id="conteudo"></main>
+  </div>
+
+  <div id="carregando" style="display:grid;place-items:center;min-height:100vh"><img src="img/mascote.svg" alt="" width="90" height="90"></div>
+  <div id="toast" class="hidden"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
