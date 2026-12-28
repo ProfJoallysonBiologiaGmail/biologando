@@ -174,7 +174,7 @@ export async function iniciarProfessor(main, estado) {
     const cont = {};
     ents.forEach(e => { const c = cont[e.atividade_id] ||= { total: 0, pend: 0 }; c.total++; if (e.status === 'enviada') c.pend++; });
     el.innerHTML = `<div class="linha" style="align-items:center"><div><h2>Atividades</h2><p class="sub">${ativs.length} atividade(s)</p></div>
-        <div style="flex:none" class="acoes"><button class="btn ouro" id="pedir-ia">✨ Pedir atividades ao Claude</button><button class="btn" id="nova">+ Nova atividade</button></div></div>
+        <div style="flex:none;max-width:100%;margin-bottom:12px" class="acoes"><button class="btn ouro" id="pedir-ia">✨ Pedir atividades ao Claude</button><button class="btn" id="nova">+ Nova atividade</button></div></div>
       ${ativs.length ? `<div class="lista">${ativs.map(a => {
         const c = cont[a.id] || { total: 0, pend: 0 };
         return `<div class="card item"><div class="corpo"><h3>${esc(a.titulo)}</h3>
