@@ -7,16 +7,18 @@ export const OPCOES = {
   cabelo: { titulo: 'Cabelo', itens: [['curto', 'Curto'], ['cacheado', 'Cacheado'], ['crespo', 'Black power'], ['longo', 'Longo'],
     ['coque', 'Coque'], ['trancas', 'Tranças'], ['raspado', 'Raspado']] },
   corCabelo: { titulo: 'Cor do cabelo', cor: true, itens: ['#1d1a17', '#4b2e1a', '#8b5a2b', '#d9b26a', '#b5482d', '#2f6fd1', '#1a9a52', '#d6559a'] },
+  barba: { titulo: 'Barba', itens: [['nenhuma', 'Nenhuma'], ['cheia', 'Cheia'], ['rala', 'Por fazer'], ['cavanhaque', 'Cavanhaque'],
+    ['bigode', 'Bigode']] },
   olhos: { titulo: 'Olhos', itens: [['normal', 'Normal'], ['feliz', 'Feliz'], ['piscando', 'Piscando'], ['surpreso', 'Surpreso']] },
   boca: { titulo: 'Boca', itens: [['sorriso', 'Sorriso'], ['risada', 'Risada'], ['tranquila', 'Tranquila'], ['lingua', 'Língua de fora']] },
-  acessorio: { titulo: 'Acessório', itens: [['nenhum', 'Nenhum'], ['oculos', 'Óculos'], ['protecao', 'Óculos de laboratório'],
+  acessorio: { titulo: 'Acessório', itens: [['nenhum', 'Nenhum'], ['oculos', 'Óculos redondos'], ['quadrado', 'Óculos quadrados'], ['protecao', 'Óculos de laboratório'],
     ['bone', 'Boné'], ['fone', 'Fone'], ['brinco', 'Brincos'], ['laco', 'Laço']] },
   roupa: { titulo: 'Roupa', itens: [['camiseta', 'Camiseta'], ['jaleco', 'Jaleco'], ['moletom', 'Moletom']] },
   corRoupa: { titulo: 'Cor da roupa', cor: true, itens: ['#1a9a52', '#f7c719', '#2f6fd1', '#e0533d', '#7b5cd6', '#2b2b2b', '#f3f3f3'] },
   estampa: { titulo: 'Estampa', itens: [['nenhuma', 'Nenhuma'], ['dna', 'DNA'], ['folha', 'Folha'], ['celula', 'Célula']] },
 };
 
-export const AVATAR_PADRAO = { fundo: '#d9f2e3', pele: '#dca57c', cabelo: 'curto', corCabelo: '#1d1a17', olhos: 'normal',
+export const AVATAR_PADRAO = { fundo: '#d9f2e3', pele: '#dca57c', cabelo: 'curto', corCabelo: '#1d1a17', barba: 'nenhuma', olhos: 'normal',
   boca: 'sorriso', acessorio: 'nenhum', roupa: 'camiseta', corRoupa: '#1a9a52', estampa: 'dna' };
 
 const valores = (k) => OPCOES[k].itens.map(i => Array.isArray(i) ? i[0] : i);
@@ -32,6 +34,7 @@ export function sortearAvatar() {
   const c = {};
   for (const k of Object.keys(AVATAR_PADRAO)) { const v = valores(k); c[k] = v[Math.floor(Math.random() * v.length)]; }
   if (Math.random() < 0.5) c.acessorio = 'nenhum';
+  if (Math.random() < 0.8) c.barba = 'nenhuma';
   return c;
 }
 
@@ -66,6 +69,21 @@ function cabeloFrente(c) {
     case 'raspado': return `<path d="M30 42c0-14 10-20 20-20s20 6 20 20c-5-8-12-11-20-11s-15 3-20 11z" fill="${h}" opacity=".55"/>`;
   }
   return franja;
+}
+
+// Barba usa a cor do cabelo. A boca é desenhada por cima.
+function barba(c) {
+  const h = c.corCabelo;
+  const bigode = `<path d="M41 55.5c3-3.5 6-3.5 9-2 3-1.5 6-1.5 9 2-3 1.5-6 1-9-.5-3 1.5-6 2-9 .5z" fill="${h}"/>`;
+  const cheia = `<path d="M30.5 45c.5 14 8 24 19.5 24s19-10 19.5-24c-2 5-4.5 8-8.5 9.5-3.5-1.5-7-2-11-2s-7.5.5-11 2c-4-1.5-6.5-4.5-8.5-9.5z" fill="${h}"/>`;
+  const labios = `<ellipse cx="50" cy="58" rx="6.5" ry="3" fill="${c.pele}"/>`;
+  switch (c.barba) {
+    case 'cheia': return cheia + labios + bigode;
+    case 'rala': return `<g opacity=".3">${cheia}</g>` + labios + `<g opacity=".55">${bigode}</g>`;
+    case 'cavanhaque': return bigode + `<path d="M44.5 61.5q5.5 2 11 0l-1 5.5q-4.5 3.5-9 0z" fill="${h}"/>`;
+    case 'bigode': return bigode;
+  }
+  return '';
 }
 
 function olhos(c) {
@@ -117,6 +135,7 @@ function roupa(c) {
 function acessorio(c) {
   switch (c.acessorio) {
     case 'oculos': return `<g fill="none" stroke="#2b2b2b" stroke-width="1.8"><circle cx="42" cy="47" r="6"/><circle cx="58" cy="47" r="6"/><path d="M48 47h4M36 46l-5-1M64 46l5-1"/></g>`;
+    case 'quadrado': return `<g fill="none" stroke="#2b2b2b" stroke-width="1.8"><rect x="35.5" y="42" width="13" height="10" rx="2.5"/><rect x="51.5" y="42" width="13" height="10" rx="2.5"/><path d="M48.5 46h3M35.5 45l-5-1M64.5 45l5-1"/></g>`;
     case 'protecao': return `<path d="M29 46h42" stroke="#2f6fd1" stroke-width="3"/><rect x="33" y="40" width="34" height="13" rx="6" fill="#bfe3ff" fill-opacity=".55" stroke="#2f6fd1" stroke-width="1.8"/><path d="M36 43h6" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>`;
     case 'bone': {
       const cor = c.corRoupa === '#f3f3f3' ? '#1a9a52' : c.corRoupa, borda = escurecer(cor, 0.6);
@@ -142,7 +161,7 @@ export function avatarSVG(cfg) {
     <ellipse cx="50" cy="45" rx="20" ry="22" fill="${c.pele}"/>
     <circle cx="38" cy="54" r="3.4" fill="#ef7f8f" opacity=".3"/><circle cx="62" cy="54" r="3.4" fill="#ef7f8f" opacity=".3"/>
     ${cabeloFrente(c)}
-    ${olhos(c)}${boca(c)}${acessorio(c)}
+    ${barba(c)}${olhos(c)}${boca(c)}${acessorio(c)}
     </g>
   </svg>`;
 }
