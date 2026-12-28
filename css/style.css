@@ -309,3 +309,22 @@ details.semana .lista { margin-top: 10px; }
 .ico-masc { display: inline-block; width: 26px; height: 26px; background: currentColor;
   -webkit-mask: url(../img/notificacao-mono.svg) center / contain no-repeat; mask: url(../img/notificacao-mono.svg) center / contain no-repeat; }
 .titulo-ico { display: flex; align-items: center; gap: 10px; }
+
+/* Entrar com o Google e escolha de escola, turma e nome */
+.btn-google { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px;
+  background: #fff; color: var(--texto, #1d2b22); border: 2px solid var(--borda); box-shadow: none; }
+.btn-google:hover { background: #f6faf7; }
+.passos { display: flex; gap: 6px; margin-bottom: 14px; }
+.passos span { flex: 1; height: 6px; border-radius: 6px; background: var(--borda); }
+.passos span.feito { background: var(--verde); }
+.passos span.atual { background: var(--ouro, #f4c430); }
+.opcoes-escolha { display: grid; gap: 8px; margin-top: 12px; max-height: 52vh; overflow: auto; padding: 2px; }
+.opcao-escolha { text-align: left; font: inherit; font-weight: 700; font-size: 1.05rem; padding: 14px 16px; border-radius: 14px;
+  border: 2px solid var(--borda); background: #fff; cursor: pointer; color: inherit; }
+.opcao-escolha:hover, .opcao-escolha:focus-visible { border-color: var(--verde); background: var(--verde-claro); }
+.opcao-escolha::after { content: '›'; float: right; color: var(--suave); }
+#esc-busca { margin-top: 10px; }
+.confirmar-dados { display: grid; gap: 10px; margin: 12px 0; }
+.confirmar-dados > div { display: flex; flex-direction: column; padding: 10px 14px; border-radius: 12px; background: var(--verde-claro); }
+.confirmar-dados b { font-size: 1.1rem; }
+.msg.aviso { background: #fff6d6; color: #7a5a00; border: 1px solid #f1d98a; }

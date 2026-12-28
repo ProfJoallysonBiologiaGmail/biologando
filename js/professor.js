@@ -5,6 +5,7 @@ import { avatarHTML } from './avatar.js';
 
 const ABAS = [
   ['alunos', 'Alunos', 'alunos'],
+  ['lista', 'Lista de alunos', 'alunos'],
   ['atividades', 'Atividades', 'atividades'],
   ['vistos', 'Vistos', 'vistos'],
   ['notas', 'Notas', 'notas'],
@@ -56,7 +57,7 @@ export async function iniciarProfessor(main, estado) {
       <section id="aba-conteudo"><div class="vazio">Carregando…</div></section>`;
     $$('.aba', main).forEach(b => b.onclick = () => { aba = b.dataset.aba; sessionStorage.setItem('aba-prof', aba); render(); });
     const el = $('#aba-conteudo', main);
-    ({ alunos: tAlunos, atividades: tAtividades, vistos: tVistos, notas: tNotas, bonus: tBonus, desempenho: tDesempenho, perguntas: tPerguntas, avisos: tAvisos, config: tConfig })[aba](el)
+    ({ alunos: tAlunos, lista: tLista, atividades: tAtividades, vistos: tVistos, notas: tNotas, bonus: tBonus, desempenho: tDesempenho, perguntas: tPerguntas, avisos: tAvisos, config: tConfig })[aba](el)
       .catch?.(e => toast(erroMsg(e)));
   }
 
@@ -67,25 +68,24 @@ export async function iniciarProfessor(main, estado) {
     const pend = alunos.filter(a => !a.aprovado);
     const lista = aprovados();
     el.innerHTML = `
-      ${pend.length ? `<h2>Cadastros a aprovar</h2><p class="sub">Confira se é mesmo seu aluno antes de aprovar</p>
+      ${pend.length ? `<h2>Cadastros a aprovar</h2><p class="sub">Confira se o nome escolhido é mesmo desse aluno antes de aprovar. Se estiver errado, recuse: o nome volta para a lista.</p>
         <div class="lista" style="margin-bottom:22px">${pend.map(a => `<div class="card item"><div style="font-size:1.8rem">${avatarHTML(a)}</div>
-          <div class="corpo"><b>${esc(a.nome)}</b><div class="meta">usuário ${esc(a.login)} · ${esc(a.turma || 'sem turma')} · ${dataBR(a.criado_em)}</div></div>
+          <div class="corpo"><b>${esc(a.nome)}</b><div class="meta">${esc(a.turma || 'sem turma')} · escolheu o nome em ${dataBR(a.criado_em)}</div></div>
           <button class="btn peq" data-aprovar="${a.id}">Aprovar</button><button class="btn perigo peq" data-recusar="${a.id}">Recusar</button></div>`).join('')}
           ${pend.length > 1 ? '<div><button class="btn sec peq" id="aprovar-todos">Aprovar todos</button></div>' : ''}</div>` : ''}
       <h2>Alunos</h2><p class="sub">${lista.length} aluno(s)</p>
       <div class="linha" style="margin-bottom:4px">${turmaSelect()}</div>
       <div class="barra-ferramentas"><button class="btn sec peq" id="al-csv">⬇ Baixar planilha (.csv)</button><button class="btn sec peq" id="al-imp">🖨 Imprimir lista</button></div>
-      ${lista.length ? `<div class="card rolagem"><table class="tabela"><tr><th></th><th>Nome</th><th>Usuário</th><th>Turma</th><th>Sinapses</th><th title="Monitores respondem dúvidas dos colegas da turma">Monitor</th><th></th></tr>
-        ${lista.map(a => `<tr><td style="font-size:1.4rem">${avatarHTML(a)}</td><td><b>${esc(a.nome)}</b></td><td>${esc(a.login)}</td>
+      ${lista.length ? `<div class="card rolagem"><table class="tabela"><tr><th></th><th>Nome</th><th>Turma</th><th>Sinapses</th><th title="Monitores respondem dúvidas dos colegas da turma">Monitor</th><th></th></tr>
+        ${lista.map(a => `<tr><td style="font-size:1.4rem">${avatarHTML(a)}</td><td><b>${esc(a.nome)}</b></td>
           <td><select data-turma="${a.id}" style="min-width:110px">${cfg().turmas.map(t => `<option ${t === a.turma ? 'selected' : ''}>${esc(t)}</option>`).join('')}
             ${a.turma && !cfg().turmas.includes(a.turma) ? `<option selected>${esc(a.turma)}</option>` : ''}</select></td>
           <td>${saldos[a.id] || 0}</td>
           <td><button class="btn ${a.monitor ? 'ouro' : 'sec'} peq" data-monitor="${a.id}" title="${a.monitor ? 'Tirar de monitor' : 'Tornar monitor'}">${a.monitor ? '⭐ Sim' : '☆ Não'}</button></td>
-          <td style="white-space:nowrap"><button class="btn sec peq" data-senha="${a.id}" title="Redefinir senha">🔑</button>
-            <button class="btn sec peq" data-excluir="${a.id}" title="Remover">🗑</button></td></tr>`).join('')}</table></div>`
-        : vazio('👩‍🎓', 'Nenhum aluno aprovado nesta turma ainda. Peça para criarem conta no site.')}`;
+          <td style="white-space:nowrap"><button class="btn sec peq" data-excluir="${a.id}" title="Remover">🗑</button></td></tr>`).join('')}</table></div>`
+        : vazio('👩‍🎓', 'Nenhum aluno aprovado nesta turma ainda. Cadastre os nomes em "Lista de alunos" e peça para entrarem com o Google.')}`;
     ligarFiltroTurma(el, render);
-    const tabelaAlunos = () => [['Nome', 'Usuário', 'Turma', 'Sinapses', 'Monitor'], ...lista.map(a => [a.nome, a.login, a.turma || '', saldos[a.id] || 0, a.monitor ? 'sim' : ''])];
+    const tabelaAlunos = () => [['Nome', 'Turma', 'Sinapses', 'Monitor'], ...lista.map(a => [a.nome, a.turma || '', saldos[a.id] || 0, a.monitor ? 'sim' : ''])];
     $('#al-csv', el).onclick = () => baixarCSV(`alunos ${filtroTurma || 'todas as turmas'}`, tabelaAlunos());
     $('#al-imp', el).onclick = () => imprimirTabela(`Alunos · ${filtroTurma || 'todas as turmas'}`, tabelaAlunos());
     $$('[data-monitor]', el).forEach(b => b.onclick = async () => {
@@ -99,7 +99,7 @@ export async function iniciarProfessor(main, estado) {
     $('#aprovar-todos', el)?.addEventListener('click', () => aprovar(pend.map(a => a.id)));
     const remover = async (id) => {
       const a = alunos.find(x => x.id === id);
-      if (!confirm(`Remover ${a.nome}? Todas as notas, vistos e sinapses dele serão apagados.`)) return;
+      if (!confirm(`Remover ${a.nome}? Todas as notas, vistos e sinapses dele serão apagados, e o nome volta a ficar livre na lista.`)) return;
       try { await q(sb.from('perfis').delete().eq('id', id)); toast('Removido.'); await recarregar(); } catch (e) { toast(erroMsg(e)); }
     };
     $$('[data-recusar]', el).forEach(b => b.onclick = () => remover(b.dataset.recusar));
@@ -108,14 +108,60 @@ export async function iniciarProfessor(main, estado) {
       try { await q(sb.from('perfis').update({ turma: s.value }).eq('id', s.dataset.turma)); alunos.find(a => a.id === s.dataset.turma).turma = s.value; toast('Turma alterada.'); }
       catch (e) { toast(erroMsg(e)); }
     });
-    $$('[data-senha]', el).forEach(b => b.onclick = () => {
-      const a = alunos.find(x => x.id === b.dataset.senha);
-      modal(`<h3>Nova senha para ${esc(a.nome)}</h3><p class="sub">Usuário: <b>${esc(a.login)}</b></p>
-        <input id="ns" minlength="6" placeholder="mínimo 6 caracteres"><div class="acoes"><button class="btn" id="ok">Salvar</button><button class="btn sec" data-fechar>Cancelar</button></div>`,
-        (m, fechar) => $('#ok', m).onclick = async () => {
-          try { await q(sb.rpc('redefinir_senha_aluno', { p_aluno: a.id, p_senha: $('#ns', m).value })); toast('Senha redefinida. Avise o aluno.'); fechar(); }
-          catch (e) { toast(erroMsg(e)); }
-        });
+  }
+
+  // ---------- Lista de alunos ----------
+  async function tLista(el) {
+    const linhas = await q(sb.from('alunos_lista').select('id, nome, escola, turma, perfil_id, vinculado_em').order('escola').order('turma').order('nome'));
+    const escolas = [...new Set(linhas.map(l => l.escola))];
+    const livres = linhas.filter(l => !l.perfil_id).length;
+    el.innerHTML = `<h2>Lista de alunos</h2>
+      <p class="sub">O aluno entra com o Google e escolhe a escola, a turma e o próprio nome nesta lista. Os nomes ficam só no banco, e cada aluno vê apenas os nomes ainda livres da turma que escolheu.</p>
+      <div class="card">
+        <b>Adicionar alunos</b>
+        <p class="meta" style="margin:4px 0 8px">Cole uma linha por aluno: <b>nome; escola; turma</b>. Também dá para copiar as três colunas direto de uma planilha.</p>
+        <textarea id="li-texto" rows="6" placeholder="Ana Beatriz Lima; OGB; 1º Ano A&#10;Bruno Reis; Dom Marcelo; 2º Ano B"></textarea>
+        <div class="acoes"><button class="btn" id="li-importar">Adicionar à lista</button></div>
+        <div id="li-msg"></div>
+      </div>
+      <p class="sub" style="margin-top:18px">${linhas.length} nome(s) · ${linhas.length - livres} já escolhido(s) · ${livres} livre(s)</p>
+      ${linhas.length ? escolas.map(e => `<h3 style="margin-top:14px">${esc(e)}</h3><div class="card rolagem"><table class="tabela">
+        <tr><th>Turma</th><th>Nome</th><th>Situação</th><th></th></tr>
+        ${linhas.filter(l => l.escola === e).map(l => `<tr><td>${esc(l.turma)}</td><td><b>${esc(l.nome)}</b></td>
+          <td>${l.perfil_id ? `✅ escolhido em ${dataBR(l.vinculado_em)}` : '<span class="meta">livre</span>'}</td>
+          <td style="white-space:nowrap">${l.perfil_id
+            ? `<button class="btn sec peq" data-desfazer="${l.id}" title="Soltar o nome e apagar a conta ligada a ele">Desfazer</button>`
+            : `<button class="btn sec peq" data-tirar="${l.id}" title="Tirar da lista">🗑</button>`}</td></tr>`).join('')}
+      </table></div>`).join('') : vazio('📋', 'A lista está vazia. Cole os nomes acima.')}`;
+    $('#li-importar', el).onclick = async () => {
+      const itens = $('#li-texto', el).value.split(/\r?\n/).map(t => t.trim()).filter(Boolean).map(t => {
+        const p = t.split(/\t|;/).map(x => x.trim());
+        return { nome: p[0], escola: p[1], turma: p[2] };
+      });
+      if (!itens.length) return toast('Cole pelo menos uma linha.');
+      const ruins = itens.filter(i => !i.nome || !i.escola || !i.turma);
+      if (ruins.length) {
+        $('#li-msg', el).innerHTML = `<div class="msg erro">${ruins.length} linha(s) sem nome, escola ou turma. Use: nome; escola; turma</div>`;
+        return;
+      }
+      try {
+        const n = await q(sb.rpc('importar_alunos', { p_linhas: itens }));
+        estado.config = await q(sb.from('config').select('*').eq('id', 1).single());
+        toast(`${n} aluno(s) adicionado(s).${itens.length - n ? ` ${itens.length - n} já estava(m) na lista.` : ''}`);
+        await recarregar();
+      } catch (e) { toast(erroMsg(e)); }
+    };
+    $$('[data-desfazer]', el).forEach(b => b.onclick = async () => {
+      const l = linhas.find(x => String(x.id) === b.dataset.desfazer);
+      if (!confirm(`Soltar o nome ${l.nome}? A conta ligada a ele será apagada (notas, vistos e sinapses), e o nome volta a ficar livre.`)) return;
+      try { await q(sb.rpc('desfazer_escolha', { p_id: l.id })); toast('Pronto. O nome está livre de novo.'); await recarregar(); }
+      catch (e) { toast(erroMsg(e)); }
+    });
+    $$('[data-tirar]', el).forEach(b => b.onclick = async () => {
+      const l = linhas.find(x => String(x.id) === b.dataset.tirar);
+      if (!confirm(`Tirar ${l.nome} da lista?`)) return;
+      try { await q(sb.from('alunos_lista').delete().eq('id', l.id)); await recarregar(); }
+      catch (e) { toast(erroMsg(e)); }
     });
   }
 
