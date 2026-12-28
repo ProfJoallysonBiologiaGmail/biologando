@@ -10,7 +10,7 @@ create table public.config (
   moedas_por_conversao int default 100,
   pontos_por_conversao numeric(5,2) default 2,
   turmas text[] default array['1º Ano A','2º Ano A','3º Ano A'],
-  login_professor text default 'professor',
+  login_professor text default 'prof.joallyson',
   notas_calculo text not null default 'media' check (notas_calculo in ('media','soma')) -- média do bimestre: média ou soma das notas
 );
 insert into public.config (id) values (1);

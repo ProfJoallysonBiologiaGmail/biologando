@@ -68,9 +68,9 @@ export async function iniciarAluno(main, estado) {
           ? `<button class="btn ouro peq" id="btn-converter">Trocar por ${num(Math.floor(d.saldo / meta) * cfg.pontos_por_conversao)} ponto(s)</button>`
           : `<span>faltam ${meta - resto} para ${num(cfg.pontos_por_conversao)} ponto${cfg.pontos_por_conversao == 1 ? '' : 's'}</span>`}
       </div>
-      ${eu.avatar_cfg ? '' : `<div class="convite-avatar">${avatarHTML(eu, 'av-medio')}<div class="corpo"><b>Crie o seu avatar!</b>
-        <div class="meta">Escolha pele, cabelo, roupa e acessórios. Ele aparece no seu perfil.</div></div>
-        <button class="btn ouro peq" id="btn-criar-av">Criar avatar →</button></div>`}
+      ${localStorage.getItem('avatar-editado-' + eu.id) ? '' : `<div class="convite-avatar">${avatarHTML(eu, 'av-medio')}<div class="corpo"><b>Esse avatar foi sorteado para você!</b>
+        <div class="meta">Deixe ele com a sua cara: escolha pele, cabelo, roupa e acessórios.</div></div>
+        <button class="btn ouro peq" id="btn-criar-av">Personalizar →</button></div>`}
       ${abas(ABAS, aba, { notificacoes: naoLidas || '', pergunte: d.paraMim.filter(p => !p.resposta).length || '' })}
       <section id="aba-conteudo"></section>`;
   }
@@ -79,7 +79,7 @@ export async function iniciarAluno(main, estado) {
     main.innerHTML = painel();
     $$('.aba', main).forEach(b => b.onclick = () => { aba = b.dataset.aba; sessionStorage.setItem('aba-aluno', aba); render(); });
     $('#btn-converter', main)?.addEventListener('click', converter);
-    $('#btn-criar-av', main)?.addEventListener('click', () => abrirCriadorAvatar(null, async cfg => { await salvarMeuAvatar(eu, cfg); render(); }));
+    $('#btn-criar-av', main)?.addEventListener('click', () => abrirCriadorAvatar(eu.avatar_cfg, async cfg => { await salvarMeuAvatar(eu, cfg); render(); }));
     const alvo = $('#aba-conteudo', main);
     ({ atividades: tAtividades, vistos: tVistos, extras: tExtras, notas: tNotas, pergunte: tPergunte, notificacoes: tNotificacoes })[aba](alvo);
   }

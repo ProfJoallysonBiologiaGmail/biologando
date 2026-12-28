@@ -190,6 +190,7 @@ export async function salvarMeuAvatar(perfil, cfg) {
   try { await q(sb.from('perfis').update({ avatar_cfg: c }).eq('id', perfil.id)); }
   catch (e) { toast(erroMsg(e)); throw e; }
   perfil.avatar_cfg = c;
+  try { localStorage.setItem('avatar-editado-' + perfil.id, '1'); } catch {}
   document.dispatchEvent(new CustomEvent('avatar-mudou'));
   toast('Avatar salvo!');
 }

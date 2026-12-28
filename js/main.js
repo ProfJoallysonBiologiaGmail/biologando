@@ -1,13 +1,12 @@
-import { sb, $, emailDe, erroMsg, q, toast, LOGO, escolherAvatar, AVATARES, modal, esc } from './util.js';
+import { sb, $, emailDe, erroMsg, q, toast, LOGO, modal, esc } from './util.js';
 import { iniciarAluno } from './aluno.js';
-import { avatarHTML, abrirCriadorAvatar, salvarMeuAvatar } from './avatar.js';
+import { avatarHTML, abrirCriadorAvatar, salvarMeuAvatar, sortearAvatar, limparAvatar } from './avatar.js';
 import { iniciarProfessor } from './professor.js';
 
 $$logo();
 function $$logo() { document.querySelectorAll('.logo').forEach(el => el.innerHTML = LOGO); }
 
 const estado = { perfil: null, config: null };
-let avatarCadastro = AVATARES[0];
 
 async function carregarConfig() {
   estado.config = await q(sb.from('config').select('*').eq('id', 1).single());
@@ -20,7 +19,7 @@ function mostrarLogin() {
   $('#tela-login').classList.remove('hidden');
 }
 
-async function abrirApp(user) {
+async function abrirApp(user, novo = false) {
   let perfil = null;
   for (let i = 0; i < 3 && !perfil; i++) {
     perfil = (await sb.from('perfis').select('*').eq('id', user.id).maybeSingle()).data;
@@ -28,6 +27,12 @@ async function abrirApp(user) {
   }
   if (!perfil) { await sb.auth.signOut(); mostrarLogin(); return; }
   estado.perfil = perfil;
+  if (!perfil.avatar_cfg) {
+    // Toda conta nasce com um avatar sorteado; o aluno personaliza depois.
+    const cfg = limparAvatar(sortearAvatar());
+    const { error } = await sb.from('perfis').update({ avatar_cfg: cfg }).eq('id', perfil.id);
+    if (!error) perfil.avatar_cfg = cfg;
+  }
   await carregarConfig();
   $('#carregando').classList.add('hidden');
   $('#tela-login').classList.add('hidden');
@@ -44,6 +49,13 @@ async function abrirApp(user) {
       Olá, ${esc(perfil.nome.split(' ')[0])}. Agora é só aguardar o professor aprovar sua conta.<br>
       <button class="btn sec" style="margin-top:14px" onclick="location.reload()">Verificar de novo</button></div>`;
   } else iniciarAluno(main, estado);
+  // Logo depois do cadastro, a próxima etapa é criar o avatar (partindo do sorteado).
+  if (novo && perfil.papel !== 'professor') {
+    abrirCriadorAvatar(perfil.avatar_cfg, async cfg => {
+      await salvarMeuAvatar(perfil, cfg);
+      if (perfil.aprovado) iniciarAluno(main, estado);
+    });
+  }
 }
 
 function mostrarAvatarTopo() { $('#btn-avatar').innerHTML = avatarHTML(estado.perfil); }
@@ -62,7 +74,6 @@ $('#btn-troca').addEventListener('click', async () => {
       (cfg?.turmas || []).map(t => `<option>${esc(t)}</option>`).join('');
   }
 });
-escolherAvatar($('#cad-avatares'), avatarCadastro, a => avatarCadastro = a);
 
 $('#form-entrar').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -83,7 +94,7 @@ $('#form-cadastro').addEventListener('submit', async (e) => {
   try {
     const { data, error } = await sb.auth.signUp({
       email: emailDe(login), password: $('#cad-senha').value,
-      options: { data: { login, nome: $('#cad-nome').value.trim(), turma: $('#cad-turma').value, avatar: avatarCadastro } },
+      options: { data: { login, nome: $('#cad-nome').value.trim(), turma: $('#cad-turma').value } },
     });
     if (error) throw error;
     if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) throw new Error('already registered');
@@ -91,7 +102,7 @@ $('#form-cadastro').addEventListener('submit', async (e) => {
       $('#cad-msg').innerHTML = '<div class="msg ok">Conta criada! Agora entre com seu usuário e senha.</div>';
       return;
     }
-    await abrirApp(data.user);
+    await abrirApp(data.user, true);
   } catch (err) {
     $('#cad-msg').innerHTML = `<div class="msg erro">${esc(erroMsg(err))}</div>`;
   } finally { btn.disabled = false; }
@@ -101,12 +112,11 @@ $('#btn-sair').addEventListener('click', async () => { await sb.auth.signOut(); 
 
 // Perfil: avatar, nome e senha
 $('#btn-avatar').addEventListener('click', () => {
-  const p = estado.perfil; let emoji = null;
+  const p = estado.perfil;
   modal(`<h3>Meu perfil</h3>
     <p class="sub">Usuário: <b>${esc(p.login)}</b>${p.turma ? ` · Turma ${esc(p.turma)}` : ''}</p>
     <div class="perfil-av"><span id="pf-prev">${avatarHTML(p, 'av-medio')}</span>
-      <div><button type="button" class="btn ouro peq" id="pf-criar">🎨 ${p.avatar_cfg ? 'Editar meu avatar' : 'Criar meu avatar'}</button>
-        <details style="margin-top:8px"><summary class="meta">ou usar um emoji</summary><div class="avatares" id="pf-av"></div></details></div></div>
+      <div><button type="button" class="btn ouro peq" id="pf-criar">🎨 Editar meu avatar</button></div></div>
     <label for="pf-nome">Nome</label><input id="pf-nome" value="${esc(p.nome)}" maxlength="80">
     <label for="pf-senha">Nova senha (deixe em branco para manter)</label><input id="pf-senha" type="password" minlength="6" autocomplete="new-password">
     <div class="acoes"><button class="btn" id="pf-salvar">Salvar</button><button class="btn sec" data-fechar>Cancelar</button></div>
@@ -120,13 +130,10 @@ $('#btn-avatar').addEventListener('click', () => {
         else $('#pf-inst-dica', el).classList.remove('hidden');
       };
       $('#pf-criar', el).onclick = () => { fechar(); abrirCriadorAvatar(p.avatar_cfg, cfg => salvarMeuAvatar(p, cfg)); };
-      escolherAvatar($('#pf-av', el), p.avatar_cfg ? null : p.avatar, a => {
-        emoji = a; $('#pf-prev', el).innerHTML = avatarHTML({ avatar: a }, 'av-medio');
-      });
       $('#pf-salvar', el).onclick = async () => {
         try {
           const nome = $('#pf-nome', el).value.trim() || p.nome;
-          const mud = emoji ? { nome, avatar: emoji, avatar_cfg: null } : { nome };
+          const mud = { nome };
           await q(sb.from('perfis').update(mud).eq('id', p.id));
           const senha = $('#pf-senha', el).value;
           if (senha) {
