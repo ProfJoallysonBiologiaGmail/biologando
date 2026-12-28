@@ -553,3 +553,10 @@ create policy "lidas: ler" on public.notificacoes_lidas for select to authentica
   using (aluno_id = (select auth.uid()));
 create policy "lidas: marcar" on public.notificacoes_lidas for insert to authenticated
   with check (aluno_id = (select auth.uid()));
+
+-- Acesso da API às tabelas (projetos novos do Supabase não liberam sozinhos).
+-- Quem pode ver ou mudar cada linha continua sendo decidido pelas regras (RLS) acima.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant select on public.config to anon;
