@@ -5,16 +5,16 @@ export const OPCOES = {
   fundo: { titulo: 'Fundo', cor: true, itens: ['#d9f2e3', '#fff3c4', '#cfe8ff', '#ffd9e2', '#e6dcff', '#1a9a52', '#f7c719', '#2f6fd1'] },
   pele: { titulo: 'Pele', cor: true, itens: ['#fbe0cc', '#f2c6a0', '#dca57c', '#bf8459', '#94603c', '#663f25'] },
   cabelo: { titulo: 'Cabelo', itens: [['curto', 'Curto'], ['cacheado', 'Cacheado'], ['crespo', 'Black power'], ['longo', 'Longo'],
-    ['coque', 'Coque'], ['trancas', 'Tranças'], ['raspado', 'Raspado']] },
-  corCabelo: { titulo: 'Cor do cabelo', cor: true, itens: ['#1d1a17', '#4b2e1a', '#8b5a2b', '#d9b26a', '#b5482d', '#2f6fd1', '#1a9a52', '#d6559a'] },
-  barba: { titulo: 'Barba', itens: [['nenhuma', 'Nenhuma'], ['cheia', 'Cheia'], ['rala', 'Por fazer'], ['cavanhaque', 'Cavanhaque'],
+    ['coque', 'Coque'], ['trancas', 'Tranças'], ['raspado', 'Raspado'], ['paratras', 'Para trás, com entradas']] },
+  corCabelo: { titulo: 'Cor do cabelo', cor: true, itens: ['#1d1a17', '#2e231c', '#4b2e1a', '#8b5a2b', '#d9b26a', '#b5482d', '#2f6fd1', '#1a9a52', '#d6559a'] },
+  barba: { titulo: 'Barba', itens: [['nenhuma', 'Nenhuma'], ['cheia', 'Cheia'], ['longa', 'Longa'], ['rala', 'Por fazer'], ['cavanhaque', 'Cavanhaque'],
     ['bigode', 'Bigode']] },
   olhos: { titulo: 'Olhos', itens: [['normal', 'Normal'], ['feliz', 'Feliz'], ['piscando', 'Piscando'], ['surpreso', 'Surpreso']] },
   boca: { titulo: 'Boca', itens: [['sorriso', 'Sorriso'], ['risada', 'Risada'], ['tranquila', 'Tranquila'], ['lingua', 'Língua de fora']] },
   acessorio: { titulo: 'Acessório', itens: [['nenhum', 'Nenhum'], ['oculos', 'Óculos redondos'], ['quadrado', 'Óculos quadrados'], ['protecao', 'Óculos de laboratório'],
     ['bone', 'Boné'], ['fone', 'Fone'], ['brinco', 'Brincos'], ['laco', 'Laço']] },
   roupa: { titulo: 'Roupa', itens: [['camiseta', 'Camiseta'], ['jaleco', 'Jaleco'], ['moletom', 'Moletom']] },
-  corRoupa: { titulo: 'Cor da roupa', cor: true, itens: ['#1a9a52', '#f7c719', '#2f6fd1', '#e0533d', '#7b5cd6', '#2b2b2b', '#f3f3f3'] },
+  corRoupa: { titulo: 'Cor da roupa', cor: true, itens: ['#1a9a52', '#f7c719', '#2f6fd1', '#e0533d', '#7b5cd6', '#2b2b2b', '#f3f3f3', '#d6cdb6'] },
   estampa: { titulo: 'Estampa', itens: [['nenhuma', 'Nenhuma'], ['dna', 'DNA'], ['folha', 'Folha'], ['celula', 'Célula']] },
 };
 
@@ -66,6 +66,7 @@ function cabeloFrente(c) {
       .map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${h}"/>`).join('');
     case 'crespo': return '';
     case 'longo': case 'coque': case 'trancas': return franja;
+    case 'paratras': return `<path d="M30.5 44C28.5 29 38 20 50 20s21.5 9 19.5 24c-1-6-2.5-11-4.5-15.5-2-2-4-2.5-6-2-3 .2-6-.2-9-1.8-3 1.6-6 2-9 1.8-2-.5-4 0-6 2-2 4.5-3.5 9.5-4.5 15.5z" fill="${h}"/>`;
     case 'raspado': return `<path d="M30 42c0-14 10-20 20-20s20 6 20 20c-5-8-12-11-20-11s-15 3-20 11z" fill="${h}" opacity=".55"/>`;
   }
   return franja;
@@ -79,6 +80,7 @@ function barba(c) {
   const labios = `<ellipse cx="50" cy="58" rx="6.5" ry="3" fill="${c.pele}"/>`;
   switch (c.barba) {
     case 'cheia': return cheia + labios + bigode;
+    case 'longa': return `<path d="M30.5 45c.5 16 7 29 19.5 29s19-13 19.5-29c-2 5-4.5 8-8.5 9.5-3.5-1.5-7-2-11-2s-7.5.5-11 2c-4-1.5-6.5-4.5-8.5-9.5z" fill="${h}"/>` + labios + bigode;
     case 'rala': return `<g opacity=".3">${cheia}</g>` + labios + `<g opacity=".55">${bigode}</g>`;
     case 'cavanhaque': return bigode + `<path d="M44.5 61.5q5.5 2 11 0l-1 5.5q-4.5 3.5-9 0z" fill="${h}"/>`;
     case 'bigode': return bigode;
