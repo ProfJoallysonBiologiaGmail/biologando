@@ -2,6 +2,7 @@ import { sb, $, erroMsg, q, toast, LOGO, modal, esc } from './util.js';
 import { iniciarAluno } from './aluno.js';
 import { avatarHTML, abrirCriadorAvatar, salvarMeuAvatar, sortearAvatar, limparAvatar } from './avatar.js';
 import { iniciarProfessor } from './professor.js';
+import { desligarPush } from './push.js';
 
 $$logo();
 function $$logo() { document.querySelectorAll('.logo').forEach(el => el.innerHTML = LOGO); }
@@ -145,7 +146,7 @@ async function pedirCadastroGoogle(user) {
   await telaEscola();
 }
 
-$('#btn-sair').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
+$('#btn-sair').addEventListener('click', async () => { await desligarPush(); await sb.auth.signOut(); location.reload(); });
 
 // Perfil: avatar, nome e senha
 $('#btn-avatar').addEventListener('click', () => {

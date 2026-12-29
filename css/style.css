@@ -328,3 +328,19 @@ details.semana .lista { margin-top: 10px; }
 .confirmar-dados > div { display: flex; flex-direction: column; padding: 10px 14px; border-radius: 12px; background: var(--verde-claro); }
 .confirmar-dados b { font-size: 1.1rem; }
 .msg.aviso { background: #fff6d6; color: #7a5a00; border: 1px solid #f1d98a; }
+
+/* Modo prova */
+.prova { position: fixed; inset: 0; z-index: 60; background: var(--fundo); overflow: auto; }
+.pv-topo { position: sticky; top: 0; z-index: 1; background: var(--verde-escuro); color: #fff; padding: 12px 18px; }
+.pv-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-weight: 800; max-width: 680px; margin: 0 auto 8px; min-height: 1.6em; }
+.pv-topo .barra { max-width: 680px; margin: 0 auto; }
+#pv-tempo { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+#pv-tempo.acabando { background: var(--coral); border-radius: 10px; padding: 0 8px; }
+.pv-corpo { max-width: 680px; margin: 0 auto; padding: 16px 18px 40px; }
+.pv-apoio { margin: 10px 0; } .pv-apoio > summary { font-weight: 800; cursor: pointer; }
+.prova .questao { font-size: 1.05rem; user-select: none; -webkit-user-select: none; }
+.pv-fim { text-align: center; margin-top: 10vh; }
+.pv-nota { font-size: 2.4rem; font-weight: 900; color: var(--verde); margin: 6px 0; }
+
+/* Importar notas */
+.im-col { padding: 12px; margin-bottom: 8px; }

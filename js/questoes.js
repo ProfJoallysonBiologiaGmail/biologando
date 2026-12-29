@@ -186,8 +186,8 @@ export function doEditor(q) {
 }
 
 // Formulário de uma questão no editor do professor.
-export function editorQuestaoHTML(q, i, { soEscolha = false } = {}) {
-  const tipoSel = soEscolha ? '' : `<select data-campo="tipo" style="max-width:240px">${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}" ${q.tipo === k ? 'selected' : ''}>${v}</option>`).join('')}</select>`;
+export function editorQuestaoHTML(q, i, { soEscolha = false, semVoz = false } = {}) {
+  const tipoSel = soEscolha ? '' : `<select data-campo="tipo" style="max-width:240px">${Object.entries(TIPOS).filter(([k]) => !semVoz || k !== 'falar').map(([k, v]) => `<option value="${k}" ${q.tipo === k ? 'selected' : ''}>${v}</option>`).join('')}</select>`;
   let corpo = '';
   const enunLabel = { escolha: 'Pergunta', vf: 'Afirmação', curta: 'Pergunta', ordenar: 'Instrução (opcional)', ligar: 'Instrução (opcional)', falar: 'Pergunta (o aluno responde falando)' }[q.tipo];
   const enun = `<label>${enunLabel}</label><textarea data-campo="enunciado" style="min-height:56px">${esc(q.enunciado)}</textarea>`;

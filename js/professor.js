@@ -2,6 +2,9 @@ import { TIPOS, novaQuestao, paraEditor, doEditor, editorQuestaoHTML, lerEditorQ
 import { sb, $, $$, esc, q, toast, erroMsg, num, dataBR, dataHora, abas, vazio, modal, linkSeguro, baixarCSV, imprimirTabela, TIPO_AVISO, ICONE_AVISO } from './util.js';
 import { abrirPedidoIA } from './pedido-ia.js';
 import { avatarHTML } from './avatar.js';
+import { abrirImportarNotas } from './importar-notas.js';
+import { avisarCelulares, estadoPush, ligarPush, testarPush } from './push.js';
+import { tempoTexto } from './prova.js';
 
 const ABAS = [
   ['alunos', 'Alunos', 'alunos'],
@@ -17,7 +20,8 @@ const ABAS = [
 ];
 
 const rotuloTipo = (a) => a.tipo === 'quiz' ? `${a.total_questoes} questões`
-  : a.tipo === 'relampago' ? `⚡ relâmpago (${a.total_questoes}, ${a.tempo_resposta}s)` : 'resposta escrita';
+  : a.tipo === 'relampago' ? `⚡ relâmpago (${a.total_questoes}, ${a.tempo_resposta}s)`
+  : a.tipo === 'prova' ? `📝 prova (${a.total_questoes} questões, ${tempoTexto(a.tempo_resposta)} cada)` : 'resposta escrita';
 
 export async function iniciarProfessor(main, estado) {
   let aba = sessionStorage.getItem('aba-prof') || 'alunos';
@@ -190,7 +194,7 @@ export async function iniciarProfessor(main, estado) {
     $$('[data-edit]', el).forEach(b => b.onclick = async () => {
       let a = ativs.find(x => x.id == b.dataset.edit);
       const g = await q(sb.from('gabaritos').select('respostas').eq('atividade_id', a.id).maybeSingle());
-      if (a.tipo === 'relampago') {
+      if (a.tipo === 'relampago' || a.tipo === 'prova') {
         const rq = await q(sb.from('relampago_questoes').select('questoes').eq('atividade_id', a.id).maybeSingle());
         a = { ...a, questoes: rq?.questoes || [] };
       }
@@ -223,12 +227,16 @@ export async function iniciarProfessor(main, estado) {
         <div><label>Sinapses (máximo)</label><input id="a-moedas" type="number" min="0" value="${b0?.moedas ?? 20}"></div></div>
       <div class="linha"><div><label>Tipo</label><select id="a-tipo"><option value="quiz">Questões (correção automática)</option>
         <option value="relampago" ${b0?.tipo === 'relampago' ? 'selected' : ''}>⚡ Quiz relâmpago (tempo limitado)</option>
+        <option value="prova" ${b0?.tipo === 'prova' ? 'selected' : ''}>📝 Prova (uma tentativa, com tempo)</option>
         <option value="aberta" ${b0?.tipo === 'aberta' ? 'selected' : ''}>Resposta escrita (eu corrijo)</option></select></div>
         <div><label>Situação</label><select id="a-pub"><option value="1">Publicada</option><option value="0" ${a && !a.publicada ? 'selected' : ''}>Rascunho (oculta)</option></select></div></div>
       <label class="opcao" id="a-refazer-box" style="margin-top:10px"><input type="checkbox" id="a-refazer" ${b0?.refazer === false ? '' : 'checked'}>
         Deixar o aluno refazer (até 3 tentativas, vale a melhor nota e só ganha sinapses se a nota subir)</label>
       <div class="linha" id="a-tempos"><div><label>Segundos para ler a pergunta</label><input id="a-tleit" type="number" min="1" max="30" value="${b0?.tempo_leitura ?? 3}"></div>
-        <div><label>Segundos para responder</label><input id="a-tresp" type="number" min="2" max="60" value="${b0?.tempo_resposta ?? 5}"></div></div>
+        <div><label>Segundos para responder</label><input id="a-tresp" type="number" min="2" max="60" value="${b0?.tipo === 'prova' ? 5 : b0?.tempo_resposta ?? 5}"></div></div>
+      <div id="a-prova-box"><label>Segundos para cada questão</label><input id="a-tprova" type="number" min="10" max="600" value="${b0?.tipo === 'prova' ? b0.tempo_resposta : 90}">
+        <p class="nota-rodape">Na prova o aluno vê uma questão por vez, sem voltar. A ordem das questões e das alternativas é sorteada para cada aluno. É uma só tentativa, e você vê em Entregas quantas vezes ele saiu da tela.</p></div>
+      <label class="opcao" id="a-avisar-box" style="margin-top:10px"><input type="checkbox" id="a-avisar" checked> 🔔 Avisar os alunos no celular quando publicar</label>
       <p class="nota-rodape" id="a-tempos-dica">No quiz relâmpago o aluno vê uma questão por vez: primeiro só a pergunta, depois as alternativas aparecem pelo tempo definido. Sem resposta no tempo, conta como erro. Use perguntas curtas e diretas (só múltipla escolha).</p>
       <div id="a-questoes"></div>
       <div class="acoes"><button class="btn" id="a-salvar">Salvar</button><button class="btn sec" data-fechar>Cancelar</button></div>`,
@@ -247,9 +255,11 @@ export async function iniciarProfessor(main, estado) {
         const desenhar = () => {
           const tp = $('#a-tipo', m).value;
           $('#a-tempos', m).classList.toggle('hidden', tp !== 'relampago'); $('#a-refazer-box', m).classList.toggle('hidden', tp !== 'quiz'); $('#a-tempos-dica', m).classList.toggle('hidden', tp !== 'relampago');
+          $('#a-prova-box', m).classList.toggle('hidden', tp !== 'prova');
           if (tp === 'aberta') { caixa.innerHTML = ''; return; }
           if (tp === 'relampago') questoes = questoes.map(qq => qq.tipo === 'escolha' ? qq : { ...novaQuestao('escolha'), enunciado: qq.enunciado });
-          caixa.innerHTML = questoes.map((qq, i) => editorQuestaoHTML(qq, i, { soEscolha: tp === 'relampago' })).join('')
+          if (tp === 'prova') questoes = questoes.map(qq => qq.tipo === 'falar' ? { ...qq, tipo: 'curta' } : qq); // na prova não há microfone
+          caixa.innerHTML = questoes.map((qq, i) => editorQuestaoHTML(qq, i, { soEscolha: tp === 'relampago', semVoz: tp === 'prova' })).join('')
             + '<button type="button" class="btn ouro" id="maisq">+ Adicionar questão</button>';
           $('#maisq', m).onclick = () => { ler(); questoes.push(novaQuestao(questoes.at(-1)?.tipo || 'escolha')); desenhar(); };
           $$('[data-campo="tipo"]', caixa).forEach(sel => sel.onchange = () => { ler(); desenhar(); });
@@ -260,6 +270,10 @@ export async function iniciarProfessor(main, estado) {
           $$('[data-menospar]', m).forEach(b => b.onclick = () => { ler(); questoes[+b.closest('[data-i]').dataset.i].pares.pop(); desenhar(); });
         };
         $('#a-tipo', m).onchange = () => { ler(); desenhar(); };
+        // só avisa quando a atividade passa a ficar visível para os alunos
+        const vaiPublicar = () => $('#a-pub', m).value === '1' && !(a && a.publicada);
+        const ajustarAviso = () => $('#a-avisar-box', m).classList.toggle('hidden', !vaiPublicar());
+        $('#a-pub', m).onchange = ajustarAviso; ajustarAviso();
         desenhar();
         $('#a-salvar', m).onclick = async (ev) => {
           ler(); lerVocab();
@@ -279,18 +293,26 @@ export async function iniciarProfessor(main, estado) {
             questoes: tipo === 'quiz' ? partes.map(p => p.pub) : [],
             total_questoes: partes.length,
             tempo_leitura: Math.min(30, Math.max(1, +$('#a-tleit', m).value || 3)),
-            tempo_resposta: Math.min(60, Math.max(2, +$('#a-tresp', m).value || 5)),
+            tempo_resposta: tipo === 'prova' ? Math.min(600, Math.max(10, Math.round(+$('#a-tprova', m).value) || 90)) : Math.min(60, Math.max(2, +$('#a-tresp', m).value || 5)),
           };
           if (!dados.titulo) return toast('Dê um título à atividade.');
           if (dados.link && !linkSeguro(dados.link)) return toast('O link precisa começar com http:// ou https://');
           ev.target.disabled = true;
+          const avisar = vaiPublicar() && $('#a-avisar', m).checked;
           try {
+            if (a?.tipo === 'prova' && (await q(sb.from('entregas').select('id').eq('atividade_id', a.id).eq('status', 'em_andamento').limit(1))).length) {
+              throw new Error('Há aluno fazendo esta prova agora. Espere terminar ou encerre em Entregas antes de editar.');
+            }
+            // fica como rascunho até as questões e o gabarito estarem gravados
+            const publicar = vaiPublicar(); if (publicar) dados.publicada = false;
             const salvo = a ? await q(sb.from('atividades').update(dados).eq('id', a.id).select().single())
               : await q(sb.from('atividades').insert(dados).select().single());
             await q(sb.from('gabaritos').upsert({ atividade_id: salvo.id, respostas: partes.map(p => p.chave ?? null) }));
             await q(sb.from('relampago_questoes').upsert({ atividade_id: salvo.id,
-              questoes: tipo === 'relampago' ? partes.map(p => ({ enunciado: p.pub.enunciado, opcoes: p.pub.opcoes })) : [] }));
-            toast(a ? 'Atividade atualizada!' : 'Atividade publicada!'); fechar(); render();
+              questoes: tipo === 'relampago' ? partes.map(p => ({ enunciado: p.pub.enunciado, opcoes: p.pub.opcoes })) : tipo === 'prova' ? partes.map(p => p.pub) : [] }));
+            if (publicar) await q(sb.from('atividades').update({ publicada: true }).eq('id', salvo.id));
+            fechar(); render();
+            toast((publicar ? 'Atividade publicada!' : a ? 'Atividade atualizada!' : 'Rascunho salvo!') + (avisar ? await avisarCelulares('atividade', salvo.id) : ''));
           } catch (e) { toast(erroMsg(e)); ev.target.disabled = false; }
         };
       });
@@ -315,24 +337,37 @@ export async function iniciarProfessor(main, estado) {
     modal(`<h3>Entregas · ${esc(a.titulo)}</h3><p class="sub">${ents.length} de ${alvo.length} aluno(s) responderam</p>
       <div class="lista">${ents.map(e => `<div class="card" style="padding:12px"><b>${esc(nome(e.aluno_id))}</b>
         <span class="meta"> · ${dataHora(e.criado_em)}</span>
-        ${e.status === 'em_andamento' ? '<div><span class="etiqueta ouro">Em andamento</span></div>'
+        ${e.status === 'em_andamento' ? `<div><span class="etiqueta ouro">Em andamento</span>${a.tipo === 'prova' ? ` questão ${Math.min(e.questao_atual + 1, a.total_questoes)} de ${a.total_questoes}` : ''}</div>`
           : a.tipo !== 'aberta' ? `<div>Acertos: <b>${num(e.acertos)}/${a.total_questoes}</b> · nota ${num(e.nota)} · +${e.moedas} sinapses${e.tentativas > 1 ? ` · melhor de ${e.tentativas} tentativas` : ''}</div>${respostasDitas(a, e)}`
           : `<p style="white-space:pre-wrap;background:var(--fundo);padding:8px;border-radius:10px">${esc(e.texto)}</p>
             <div class="linha"><div><label>Nota (0–10)</label><input type="number" min="0" max="10" step="0.1" data-nota="${e.id}" value="${e.nota ?? ''}"></div>
               <div><label>Sinapses</label><input type="number" min="0" data-moe="${e.id}" value="${e.status === 'corrigida' ? e.moedas : a.moedas}"></div></div>
             <label>Comentário (opcional)</label><input data-com="${e.id}" value="${esc(e.comentario || '')}">
             <div class="acoes"><button class="btn peq" data-corr="${e.id}">${e.status === 'corrigida' ? 'Atualizar correção' : 'Corrigir'}</button></div>`}
+        ${a.tipo === 'prova' ? `<div style="margin-top:6px"><span class="etiqueta ${e.saidas ? 'coral' : 'cinza'}">${e.saidas ? `Saiu da tela ${e.saidas} vez(es)` : 'Não saiu da tela'}</span></div>
+          <div class="acoes">${e.status === 'em_andamento' ? `<button class="btn peq" data-encerrar="${e.id}">Encerrar a prova</button>` : ''}
+            <button class="btn sec peq" data-liberar="${e.id}">Liberar de novo</button></div>` : ''}
       </div>`).join('') || '<p class="sub">Ninguém respondeu ainda.</p>'}</div>
+      ${a.tipo === 'prova' && ents.length ? '<p class="nota-rodape">Conta como saída trocar de aba, de aplicativo ou de janela, e recarregar a página. Uma ligação ou a tela apagada também contam, então use o número como sinal, não como prova de cola.</p>' : ''}
       ${alvo.filter(x => !porAluno[x.id]).length ? `<h3 style="margin-top:14px">Ainda não fizeram</h3><p class="meta">${alvo.filter(x => !porAluno[x.id]).map(x => esc(x.nome)).join(', ')}</p>` : ''}
       <div class="acoes"><button class="btn sec" data-fechar>Fechar</button></div>`,
-      (m, fechar) => $$('[data-corr]', m).forEach(b => b.onclick = async () => {
+      (m, fechar) => {
+       const acaoProva = (attr, funcao, pergunta, pronto) => $$(`[data-${attr}]`, m).forEach(b => b.onclick = async () => {
+        if (!confirm(pergunta)) return;
+        try { await q(sb.rpc(funcao, { p_entrega: +b.dataset[attr] })); toast(pronto); fechar(); await carregarBase(); verEntregas(a); }
+        catch (e) { toast(erroMsg(e)); }
+       });
+       acaoProva('encerrar', 'prova_encerrar', 'Encerrar a prova deste aluno agora? As questões sem resposta contam como erro.', 'Prova encerrada.');
+       acaoProva('liberar', 'prova_liberar', 'Apagar a prova deste aluno para ele fazer de novo? A nota e as sinapses desta tentativa serão retiradas.', 'Prova liberada de novo.');
+       $$('[data-corr]', m).forEach(b => b.onclick = async () => {
         const id = b.dataset.corr; const nota = $(`[data-nota="${id}"]`, m).value;
         if (nota === '' || nota < 0 || nota > 10) return toast('Informe uma nota de 0 a 10.');
         try {
           await q(sb.rpc('corrigir_entrega', { p_entrega: +id, p_nota: +nota, p_moedas: +$(`[data-moe="${id}"]`, m).value || 0, p_comentario: $(`[data-com="${id}"]`, m).value || null }));
           toast('Correção salva!'); fechar(); await carregarBase(); verEntregas(a);
         } catch (e) { toast(erroMsg(e)); }
-      }));
+       });
+      });
   }
 
   // ---------- Vistos ----------
@@ -388,6 +423,7 @@ export async function iniciarProfessor(main, estado) {
         A última coluna é a ${soma ? 'soma' : 'média'} das notas do bimestre (mude em Ajustes).</p>
       <div class="linha" style="margin-bottom:4px">${turmaSelect()}${bimSelect('n-bim', bimSalvo)}</div>
       <div class="barra-ferramentas"><button class="btn ouro peq" id="n-col">+ Nova avaliação</button>
+        <button class="btn sec peq" id="n-importar">⬆ Importar planilha</button>
         <button class="btn sec peq" id="n-csv">⬇ Baixar planilha (.csv)</button><button class="btn sec peq" id="n-imp">🖨 Imprimir</button></div>
       <div id="n-tab"></div>`;
     ligarFiltroTurma(el, render);
@@ -463,6 +499,8 @@ export async function iniciarProfessor(main, estado) {
           catch (e) { toast(erroMsg(e)); }
         });
       });
+    $('#n-importar', el).onclick = () => abrirImportarNotas({ alunos: alunos.filter(a => a.aprovado), turmas: cfg().turmas, turma: filtroTurma, bimestre: +$('#n-bim', el).value },
+      (bim) => { $('#n-bim', el).value = bim; return desenhar(); });
     $('#n-csv', el).onclick = () => baixarCSV(`notas ${$('#n-bim', el).value}º bimestre ${filtroTurma || 'todas as turmas'}`, tabela());
     $('#n-imp', el).onclick = () => imprimirTabela(`Notas · ${$('#n-bim', el).value}º bimestre · ${filtroTurma || 'todas as turmas'}`, tabela());
     await desenhar();
@@ -565,7 +603,7 @@ export async function iniciarProfessor(main, estado) {
     // estatística por questão
     const stats = [];
     ativs.forEach(a => {
-      const qs = a.tipo === 'relampago' ? (rqPor[a.id] || []).map(x => ({ ...x, tipo: 'relampago' })) : a.questoes;
+      const qs = a.tipo === 'relampago' ? (rqPor[a.id] || []).map(x => ({ ...x, tipo: 'relampago' })) : a.tipo === 'prova' ? rqPor[a.id] || [] : a.questoes;
       const es = doFiltro.filter(e => e.atividade_id === a.id && Array.isArray(e.detalhe));
       qs.forEach((qq, i) => {
         const vals = es.map(e => e.detalhe[i]).filter(v => v !== null && v !== undefined);
@@ -595,7 +633,8 @@ export async function iniciarProfessor(main, estado) {
   // ---------- Avisos ----------
   async function tAvisos(el) {
     const ns = await q(sb.from('notificacoes').select('*').order('criado_em', { ascending: false }).limit(100));
-    el.innerHTML = `<h2 class="titulo-ico">${ICONE_AVISO(44)} Enviar aviso</h2><p class="sub">Aparece na aba Avisos dos alunos e, em quem ativou, como notificação no aparelho</p>
+    el.innerHTML = `<h2 class="titulo-ico">${ICONE_AVISO(44)} Enviar aviso</h2><p class="sub">Aparece na aba Avisos dos alunos e, em quem ativou, como notificação no celular, mesmo com o site fechado</p>
+      <div id="av-push"></div>
       <form class="card" id="f-av">
         <div class="linha"><div><label>Tipo</label><select id="av-tipo">${Object.entries(TIPO_AVISO).map(([k, v]) => `<option value="${k}" ${k === 'recado' ? 'selected' : ''}>${v[0]} ${v[1]}</option>`).join('')}</select></div>
           <div><label>Data (prova, entrega…) · opcional</label><input id="av-data" type="date"></div></div>
@@ -617,12 +656,23 @@ export async function iniciarProfessor(main, estado) {
       const linha = { titulo: $('#av-tit', el).value.trim(), mensagem: $('#av-msg', el).value.trim() || null,
         tipo: $('#av-tipo', el).value, data_evento: $('#av-data', el).value || null,
         destino_turma: dest.startsWith('t:') ? dest.slice(2) : null, aluno_id: dest.startsWith('a:') ? dest.slice(2) : null };
-      try { await q(sb.from('notificacoes').insert(linha)); toast('Aviso enviado!'); render(); } catch (err) { toast(erroMsg(err)); }
+      e.submitter.disabled = true;
+      try { const n = await q(sb.from('notificacoes').insert(linha).select('id').single()); render(); toast('Aviso enviado!' + await avisarCelulares('aviso', n.id)); } catch (err) { toast(erroMsg(err)); e.submitter.disabled = false; }
     };
     $$('[data-dela]', el).forEach(b => b.onclick = async () => {
       if (!confirm('Apagar este aviso?')) return;
       try { await q(sb.from('notificacoes').delete().eq('id', b.dataset.dela)); render(); } catch (e) { toast(erroMsg(e)); }
     });
+    const push = await estadoPush();
+    if (push === 'ligado' || push === 'desligado') {
+      $('#av-push', el).innerHTML = '<div class="barra-ferramentas"><button class="btn sec peq" id="av-teste">🔔 Testar a notificação neste aparelho</button></div>';
+      $('#av-teste', el).onclick = async (ev) => {
+        ev.target.disabled = true;
+        try { await ligarPush(); const r = await testarPush(); toast(r.enviadas ? 'Teste enviado! Ele chega em alguns segundos.' : 'O teste não saiu. Tente de novo.'); }
+        catch (e) { toast(erroMsg(e)); }
+        ev.target.disabled = false;
+      };
+    }
   }
 
   // ---------- Ajustes ----------
