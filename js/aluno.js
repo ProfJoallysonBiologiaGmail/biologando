@@ -2,7 +2,7 @@ import { montarQuestao, ouvir, pararVoz } from './questoes.js';
 import { avatarHTML, abrirCriadorAvatar, salvarMeuAvatar } from './avatar.js';
 import { abrirProva } from './prova.js';
 import { estadoPush, ligarPush, renovarPush } from './push.js';
-import { sb, $, $$, MOEDA, esc, q, toast, erroMsg, num, dataBR, dataHora, abas, vazio, modal, linkSeguro, TIPO_AVISO, ICONE_AVISO, notificarAvisos } from './util.js';
+import { sb, $, $$, MOEDA, esc, q, toast, erroMsg, num, dataBR, diaBR, dataHora, abas, vazio, modal, linkSeguro, TIPO_AVISO, ICONE_AVISO, notificarAvisos } from './util.js';
 
 const ABAS = [
   ['atividades', 'Atividades', 'atividades'],
@@ -52,9 +52,29 @@ export async function iniciarAluno(main, estado) {
       if (!comPush) notificarAvisos(paraNotificar); // com o push ligado, eles já chegaram no aparelho
       localStorage.setItem('avisos-notificados', JSON.stringify([...jaAvisados, ...paraNotificar.map(n => n.id)].slice(-200)));
     }
-    d = { atividades, entregas, moedas, vistos, extras, notas, perguntas, notifs, lidasSet, monitores, paraMim, colegas,
+    const push = await estadoPush().catch(() => 'sem-suporte');
+    d = { push, atividades, entregas, moedas, vistos, extras, notas, perguntas, notifs, lidasSet, monitores, paraMim, colegas,
       entregaPor: Object.fromEntries(entregas.map(e => [e.atividade_id, e])),
       saldo: moedas.reduce((s, m) => s + m.valor, 0) };
+  }
+
+  // Convite para ativar as notificações: aparece ao entrar (aba Atividades) e na aba Avisos. "Agora não" esconde por 7 dias (menos na aba Avisos).
+  const chaveConvite = 'convite-avisos-' + eu.id;
+  const conviteAdiado = () => Date.now() - Number(localStorage.getItem(chaveConvite) || 0) < 7 * 864e5;
+  function conviteAvisos(push, comAdiar = false) {
+    const adiar = comAdiar ? '<button class="btn sec peq" id="btn-notif-depois">Agora não</button>' : '';
+    if (push === 'desligado') return `<div class="convite-avatar convite-avisos">${ICONE_AVISO(48)}<div class="corpo"><b>Receba os avisos neste aparelho</b>
+        <div class="meta">Avisos e atividades novas chegam como notificação, mesmo com o Biologando fechado.</div>
+        <div class="acoes"><button class="btn ouro peq" id="btn-notif">Ativar</button>${adiar}</div></div></div>`;
+    if (push === 'instalar') return `<div class="convite-avatar convite-avisos">${ICONE_AVISO(48)}<div class="corpo"><b>Receba os avisos no iPhone</b>
+        <div class="meta">1. No Safari, toque em Compartilhar e em "Adicionar à Tela de Início". 2. Abra o Biologando pelo ícone novo. 3. Toque em Ativar.</div>
+        ${adiar ? `<div class="acoes">${adiar}</div>` : ''}</div></div>`;
+    return '';
+  }
+  async function ativarAvisos(ev) {
+    ev.target.disabled = true;
+    try { await ligarPush(); toast('Notificações ativadas!'); } catch (e) { toast(erroMsg(e)); }
+    d.push = await estadoPush(); render();
   }
 
   function painel() {
@@ -79,6 +99,7 @@ export async function iniciarAluno(main, estado) {
           ? `<button class="btn ouro peq" id="btn-converter">Trocar por ${num(Math.floor(d.saldo / meta) * cfg.pontos_por_conversao)} ponto(s)</button>`
           : `<span>faltam ${meta - resto} para ${num(cfg.pontos_por_conversao)} ponto${cfg.pontos_por_conversao == 1 ? '' : 's'}</span>`}
       </div>
+      ${aba === 'atividades' && !conviteAdiado() ? conviteAvisos(d.push, true) : ''}
       ${localStorage.getItem('avatar-editado-' + eu.id) ? '' : `<div class="convite-avatar">${avatarHTML(eu, 'av-medio')}<div class="corpo"><b>Esse avatar foi sorteado para você!</b>
         <div class="meta">Deixe ele com a sua cara: escolha pele, cabelo, roupa e acessórios.</div></div>
         <button class="btn ouro peq" id="btn-criar-av">Personalizar →</button></div>`}
@@ -89,6 +110,8 @@ export async function iniciarAluno(main, estado) {
   function render() {
     main.innerHTML = painel();
     $$('.aba', main).forEach(b => b.onclick = () => { aba = b.dataset.aba; sessionStorage.setItem('aba-aluno', aba); render(); });
+    $('#btn-notif', main)?.addEventListener('click', ativarAvisos);
+    $('#btn-notif-depois', main)?.addEventListener('click', () => { localStorage.setItem(chaveConvite, Date.now()); render(); toast('Tudo bem! Dá para ativar depois na aba Avisos.'); });
     $('#btn-converter', main)?.addEventListener('click', converter);
     $('#btn-criar-av', main)?.addEventListener('click', () => abrirCriadorAvatar(eu.avatar_cfg, async cfg => { await salvarMeuAvatar(eu, cfg); render(); }));
     const alvo = $('#aba-conteudo', main);
@@ -132,7 +155,7 @@ export async function iniciarAluno(main, estado) {
   }
 
   function tAtividades(el) {
-    const hoje = new Date().toISOString().slice(0, 10);
+    const hoje = diaBR();
     if (!d.atividades.length) { el.innerHTML = `<h2>Atividades</h2><p class="sub">Atividades semanais de Biologia</p>` + vazio('🌱', 'Nenhuma atividade publicada ainda.'); return; }
     // semana atual = semana da atividade mais recente; as outras vão para "Semanas anteriores"
     const semanas = new Map();
@@ -169,9 +192,9 @@ export async function iniciarAluno(main, estado) {
 
   function abrirAtividade(a, refazendo = false) {
     if (a.tipo === 'relampago') return abrirRelampago(a);
-    if (a.tipo === 'prova') return abrirProva(a, d.entregaPor[a.id], a.prazo && a.prazo < new Date().toISOString().slice(0, 10), apoioHTML, ligarApoio, recarregar);
+    if (a.tipo === 'prova') return abrirProva(a, d.entregaPor[a.id], a.prazo && a.prazo < diaBR(), apoioHTML, ligarApoio, recarregar);
     const e0 = d.entregaPor[a.id];
-    const hoje = new Date().toISOString().slice(0, 10);
+    const hoje = diaBR();
     const noPrazo = !(a.prazo && a.prazo < hoje);
     const podeRefazer = !!e0 && a.tipo === 'quiz' && a.refazer && (e0.tentativas || 1) < 3 && noPrazo;
     const e = refazendo ? null : e0;
@@ -218,7 +241,7 @@ export async function iniciarAluno(main, estado) {
   // ---- Quiz relâmpago ----
   function abrirRelampago(a) {
     const e = d.entregaPor[a.id];
-    const hoje = new Date().toISOString().slice(0, 10);
+    const hoje = diaBR();
     const vencida = a.prazo && a.prazo < hoje;
     if (e?.status === 'corrigida') {
       modal(`<h3>⚡ ${esc(a.titulo)}</h3><div class="msg ok">Você acertou ${e.acertos} de ${a.total_questoes} · nota ${num(e.nota)} · +${e.moedas} sinapses</div>
@@ -402,14 +425,10 @@ export async function iniciarAluno(main, estado) {
   async function tNotificacoes(el) {
     const push = await estadoPush();
     if (aba !== 'notificacoes') return;
-    const hoje = new Date().toISOString().slice(0, 10);
+    const hoje = diaBR();
     const proximas = d.notifs.filter(n => n.data_evento && n.data_evento >= hoje).sort((x, y) => x.data_evento.localeCompare(y.data_evento));
     el.innerHTML = `<h2 class="titulo-ico">${ICONE_AVISO(44)} Avisos</h2><p class="sub">Recados do professor</p>
-      ${push === 'desligado' ? `<div class="convite-avatar">${ICONE_AVISO(48)}<div class="corpo"><b>Receba os avisos neste aparelho</b>
-        <div class="meta">Avisos e atividades novas chegam como notificação, mesmo com o Biologando fechado.</div></div>
-        <button class="btn ouro peq" id="btn-notif">Ativar</button></div>`
-      : push === 'instalar' ? `<div class="convite-avatar">${ICONE_AVISO(48)}<div class="corpo"><b>Receba os avisos no iPhone</b>
-        <div class="meta">1. No Safari, toque em Compartilhar e em "Adicionar à Tela de Início". 2. Abra o Biologando pelo ícone novo. 3. Volte nesta aba e toque em Ativar.</div></div></div>`
+      ${conviteAvisos(push) ? conviteAvisos(push)
       : push === 'bloqueado' ? '<p class="meta">🔕 As notificações estão bloqueadas neste aparelho. Para receber, libere o Biologando nas configurações do navegador.</p>'
       : push === 'ligado' ? '<p class="meta">Notificações ativadas neste aparelho.</p>' : ''}
       ${proximas.length ? `<div class="card proximas"><b>📅 Próximas datas</b><table class="tabela">${proximas.map(n => `<tr><td style="width:90px"><b>${dataBR(n.data_evento)}</b></td>
@@ -421,11 +440,7 @@ export async function iniciarAluno(main, estado) {
         <h3>${esc(n.titulo)}</h3>${n.mensagem ? `<p style="white-space:pre-wrap;margin:4px 0">${esc(n.mensagem)}</p>` : ''}
         <div class="meta">${dataHora(n.criado_em)}${n.aluno_id ? ' · só para você' : n.destino_turma ? ` · ${esc(n.destino_turma)}` : ''}</div></div></div>`).join('')}</div>`
         : vazio(ICONE_AVISO(72), 'Nenhum aviso por enquanto.')}`;
-    $('#btn-notif', el)?.addEventListener('click', async (ev) => {
-      ev.target.disabled = true;
-      try { await ligarPush(); toast('Notificações ativadas!'); } catch (e) { toast(erroMsg(e)); }
-      tNotificacoes(el);
-    });
+    $('#btn-notif', el)?.addEventListener('click', ativarAvisos);
     const novas = d.notifs.filter(n => !d.lidasSet.has(n.id));
     if (novas.length) {
       sb.from('notificacoes_lidas').upsert(novas.map(n => ({ notificacao_id: n.id, aluno_id: eu.id })), { ignoreDuplicates: true })

@@ -1,5 +1,5 @@
 import { TIPOS, novaQuestao, paraEditor, doEditor, editorQuestaoHTML, lerEditorQuestao } from './questoes.js';
-import { sb, $, $$, esc, q, toast, erroMsg, num, dataBR, dataHora, abas, vazio, modal, linkSeguro, baixarCSV, imprimirTabela, TIPO_AVISO, ICONE_AVISO } from './util.js';
+import { sb, $, $$, esc, q, toast, erroMsg, num, dataBR, diaBR, dataHora, abas, vazio, modal, linkSeguro, baixarCSV, imprimirTabela, TIPO_AVISO, ICONE_AVISO } from './util.js';
 import { abrirPedidoIA } from './pedido-ia.js';
 import { avatarHTML } from './avatar.js';
 import { abrirImportarNotas } from './importar-notas.js';
@@ -223,7 +223,7 @@ export async function iniciarProfessor(main, estado) {
       <label>Link de material (opcional)</label><input id="a-link" type="url" value="${esc(b0?.link || '')}" placeholder="https://…">
       <div class="linha"><div><label>Bimestre</label>${bimSelect('a-bim', b0?.bimestre ?? cfg().bimestre_atual)}</div>
         <div><label>Turma</label><select id="a-turma"><option value="">Todas</option>${cfg().turmas.map(t => `<option ${t === b0?.turma ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div></div>
-      <div class="linha"><div><label>Prazo</label><input id="a-prazo" type="date" value="${a ? (a.prazo || '') : hoje.toISOString().slice(0, 10)}"></div>
+      <div class="linha"><div><label>Prazo</label><input id="a-prazo" type="date" value="${a ? (a.prazo || '') : diaBR(hoje)}"></div>
         <div><label>Sinapses (máximo)</label><input id="a-moedas" type="number" min="0" value="${b0?.moedas ?? 20}"></div></div>
       <div class="linha"><div><label>Tipo</label><select id="a-tipo"><option value="quiz">Questões (correção automática)</option>
         <option value="relampago" ${b0?.tipo === 'relampago' ? 'selected' : ''}>⚡ Quiz relâmpago (tempo limitado)</option>

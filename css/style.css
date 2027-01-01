@@ -280,6 +280,9 @@ textarea { min-height: 90px; resize: vertical; }
 .cr-cor.sel { box-shadow: 0 0 0 3px var(--verde); }
 .convite-avatar { display: flex; align-items: center; gap: 12px; background: var(--ouro-claro); border: 1px solid var(--ouro); border-radius: 16px; padding: 10px 14px; margin-bottom: 14px; }
 .convite-avatar .corpo { flex: 1; }
+.barra-moedas + .convite-avatar { margin-top: 14px; }
+.convite-avisos { align-items: flex-start; }
+.convite-avisos .acoes { margin-top: 8px; }
 @media (max-width: 560px) {
   .criador { grid-template-columns: 1fr; }
   .criador-previa { position: static; }

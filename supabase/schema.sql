@@ -283,7 +283,7 @@ begin
   select * into a from public.atividades where id = p_atividade and publicada
     and (turma is null or turma = public.minha_turma());
   if not found then raise exception 'Atividade não encontrada.'; end if;
-  if a.prazo is not null and current_date > a.prazo then raise exception 'O prazo desta atividade terminou.'; end if;
+  if a.prazo is not null and (now() at time zone 'America/Sao_Paulo')::date > a.prazo then raise exception 'O prazo desta atividade terminou.'; end if;
   if a.tipo in ('relampago','prova') then raise exception 'Esta atividade tem um modo próprio de responder.'; end if;
   select * into ant from public.entregas where atividade_id = a.id and aluno_id = auth.uid() for update;
   if found then
@@ -364,7 +364,7 @@ begin
     return jsonb_build_object('fim', true, 'acertos', e.acertos, 'total', a.total_questoes, 'nota', e.nota, 'moedas', e.moedas);
   end if;
   if not found then
-    if a.prazo is not null and current_date > a.prazo then raise exception 'O prazo desta atividade terminou.'; end if;
+    if a.prazo is not null and (now() at time zone 'America/Sao_Paulo')::date > a.prazo then raise exception 'O prazo desta atividade terminou.'; end if;
     insert into public.entregas (atividade_id, aluno_id, respostas, status, questao_atual)
       values (a.id, auth.uid(), '[]', 'em_andamento', -1) returning * into e;
   end if;
@@ -876,11 +876,11 @@ begin
     if e.status = 'corrigida' then
       return jsonb_build_object('fim', true, 'acertos', e.acertos, 'total', a.total_questoes, 'nota', e.nota, 'moedas', e.moedas, 'saidas', e.saidas);
     end if;
-    if a.prazo is not null and current_date > a.prazo then return public.prova_finalizar(e.id); end if;
+    if a.prazo is not null and (now() at time zone 'America/Sao_Paulo')::date > a.prazo then return public.prova_finalizar(e.id); end if;
     update public.entregas set saidas = saidas + 1 where id = e.id returning * into e;
     return public.prova_questao(e, a);
   end if;
-  if a.prazo is not null and current_date > a.prazo then raise exception 'O prazo desta prova terminou.'; end if;
+  if a.prazo is not null and (now() at time zone 'America/Sao_Paulo')::date > a.prazo then raise exception 'O prazo desta prova terminou.'; end if;
   select questoes into qs from public.relampago_questoes where atividade_id = a.id;
   n := jsonb_array_length(coalesce(qs, '[]'));
   if n = 0 then raise exception 'Esta prova ainda não tem questões.'; end if;
@@ -1035,7 +1035,7 @@ begin
   select * into a from public.atividades where id = p_atividade and publicada
     and (turma is null or turma = public.minha_turma());
   if not found then raise exception 'Atividade não encontrada.'; end if;
-  if a.prazo is not null and current_date > a.prazo then raise exception 'O prazo desta atividade terminou.'; end if;
+  if a.prazo is not null and (now() at time zone 'America/Sao_Paulo')::date > a.prazo then raise exception 'O prazo desta atividade terminou.'; end if;
   if a.tipo in ('relampago','prova') then raise exception 'Esta atividade tem um modo próprio de responder.'; end if;
   select * into ant from public.entregas where atividade_id = a.id and aluno_id = auth.uid() for update;
   if found then
