@@ -117,15 +117,15 @@ export function imprimirTabela(titulo, linhas) {
 // Tipos de aviso: ícone e nome
 export const TIPO_AVISO = { atividade: ['📝', 'Atividade'], prova: ['📋', 'Prova'], seminario: ['🎤', 'Seminário'], recado: ['💬', 'Recado'] };
 
-// Ícone de notificação (mascote com sino)
-export const ICONE_AVISO = (tam = 40) => `<img src="img/notificacao.svg" alt="" width="${tam}" height="${tam}" style="vertical-align:middle">`;
+// Ícone de notificação (mascote)
+export const ICONE_AVISO = (tam = 40) => `<img src="img/mascote.svg" alt="" width="${tam}" height="${tam}" style="vertical-align:middle">`;
 
 // Mostra no celular/computador os avisos novos, se o aluno ativou as notificações neste aparelho.
 export async function notificarAvisos(avisos) {
   if (!('Notification' in window) || Notification.permission !== 'granted' || !avisos.length) return;
   const reg = await navigator.serviceWorker?.getRegistration?.();
   for (const n of avisos.slice(0, 3)) {
-    const opc = { body: n.mensagem || '', icon: 'img/notificacao-192.png', badge: 'img/notificacao-badge-96.png', tag: 'aviso-' + n.id, lang: 'pt-BR' };
+    const opc = { body: n.mensagem || '', icon: /Android/i.test(navigator.userAgent) ? 'img/notificacao-vazio.png' : 'img/notificacao-192.png', badge: 'img/notificacao-badge-96.png', tag: 'aviso-' + n.id, lang: 'pt-BR' };
     try { if (reg) await reg.showNotification(n.titulo, opc); else new Notification(n.titulo, opc); } catch { /* navegador sem suporte */ }
   }
 }

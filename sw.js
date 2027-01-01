@@ -3,12 +3,15 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', () => {});
 
+// No Android o mascote já aparece à esquerda; a imagem da direita fica transparente (sem ícone, o Chrome desenharia uma letra).
+const ICONE = /Android/i.test(self.navigator.userAgent) ? 'img/notificacao-vazio.png' : 'img/notificacao-192.png';
+
 // Notificação enviada pelo professor (chega mesmo com o site fechado)
 self.addEventListener('push', (e) => {
   let n = {};
   try { n = e.data.json(); } catch { /* sem conteúdo: mostra o texto padrão */ }
   e.waitUntil(self.registration.showNotification(n.titulo || 'Biologando', {
-    body: n.corpo || '', icon: 'img/notificacao-192.png', badge: 'img/notificacao-badge-96.png',
+    body: n.corpo || '', icon: ICONE, badge: 'img/notificacao-badge-96.png',
     tag: n.tag || 'biologando', lang: 'pt-BR', data: { aba: n.aba || '' },
   }));
 });

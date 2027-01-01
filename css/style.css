@@ -305,7 +305,7 @@ details.semana .lista { margin-top: 10px; }
 .barra-ferramentas { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
 .pedido { white-space: pre-wrap; font-family: ui-monospace, monospace; font-size: .8rem; background: var(--fundo); border: 1px solid var(--borda); border-radius: 12px; padding: 10px; max-height: 220px; overflow: auto; }
 
-/* Ícone de avisos: silhueta do mascote com sino, na cor do texto */
+/* Ícone de avisos: silhueta do mascote, na cor do texto */
 .ico-masc { display: inline-block; width: 26px; height: 26px; background: currentColor;
   -webkit-mask: url(../img/notificacao-mono.svg) center / contain no-repeat; mask: url(../img/notificacao-mono.svg) center / contain no-repeat; }
 .titulo-ico { display: flex; align-items: center; gap: 10px; }

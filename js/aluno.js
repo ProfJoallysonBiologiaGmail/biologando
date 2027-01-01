@@ -411,11 +411,11 @@ export async function iniciarAluno(main, estado) {
       : push === 'instalar' ? `<div class="convite-avatar">${ICONE_AVISO(48)}<div class="corpo"><b>Receba os avisos no iPhone</b>
         <div class="meta">1. No Safari, toque em Compartilhar e em "Adicionar à Tela de Início". 2. Abra o Biologando pelo ícone novo. 3. Volte nesta aba e toque em Ativar.</div></div></div>`
       : push === 'bloqueado' ? '<p class="meta">🔕 As notificações estão bloqueadas neste aparelho. Para receber, libere o Biologando nas configurações do navegador.</p>'
-      : push === 'ligado' ? '<p class="meta">🔔 Notificações ativadas neste aparelho.</p>' : ''}
+      : push === 'ligado' ? '<p class="meta">Notificações ativadas neste aparelho.</p>' : ''}
       ${proximas.length ? `<div class="card proximas"><b>📅 Próximas datas</b><table class="tabela">${proximas.map(n => `<tr><td style="width:90px"><b>${dataBR(n.data_evento)}</b></td>
         <td>${TIPO_AVISO[n.tipo]?.[0] || ''} ${esc(n.titulo)}</td></tr>`).join('')}</table></div>` : ''}
       ${d.notifs.length ? `<div class="lista">${d.notifs.map(n => `<div class="card item aviso-${esc(n.tipo || 'recado')}">
-        <div style="font-size:1.5rem">${TIPO_AVISO[n.tipo]?.[0] || '🔔'}</div>
+        <div style="font-size:1.5rem">${TIPO_AVISO[n.tipo]?.[0] || '💬'}</div>
         <div class="corpo"><div>${d.lidasSet.has(n.id) ? '' : '<span class="etiqueta coral">Novo</span>'}<span class="etiqueta cinza">${TIPO_AVISO[n.tipo]?.[1] || 'Recado'}</span>
           ${n.data_evento ? `<span class="etiqueta ouro">📅 ${dataBR(n.data_evento)}</span>` : ''}</div>
         <h3>${esc(n.titulo)}</h3>${n.mensagem ? `<p style="white-space:pre-wrap;margin:4px 0">${esc(n.mensagem)}</p>` : ''}

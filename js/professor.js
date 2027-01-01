@@ -236,7 +236,7 @@ export async function iniciarProfessor(main, estado) {
         <div><label>Segundos para responder</label><input id="a-tresp" type="number" min="2" max="60" value="${b0?.tipo === 'prova' ? 5 : b0?.tempo_resposta ?? 5}"></div></div>
       <div id="a-prova-box"><label>Segundos para cada questão</label><input id="a-tprova" type="number" min="10" max="600" value="${b0?.tipo === 'prova' ? b0.tempo_resposta : 90}">
         <p class="nota-rodape">Na prova o aluno vê uma questão por vez, sem voltar. A ordem das questões e das alternativas é sorteada para cada aluno. É uma só tentativa, e você vê em Entregas quantas vezes ele saiu da tela.</p></div>
-      <label class="opcao" id="a-avisar-box" style="margin-top:10px"><input type="checkbox" id="a-avisar" checked> 🔔 Avisar os alunos no celular quando publicar</label>
+      <label class="opcao" id="a-avisar-box" style="margin-top:10px"><input type="checkbox" id="a-avisar" checked> Avisar os alunos no celular quando publicar</label>
       <p class="nota-rodape" id="a-tempos-dica">No quiz relâmpago o aluno vê uma questão por vez: primeiro só a pergunta, depois as alternativas aparecem pelo tempo definido. Sem resposta no tempo, conta como erro. Use perguntas curtas e diretas (só múltipla escolha).</p>
       <div id="a-questoes"></div>
       <div class="acoes"><button class="btn" id="a-salvar">Salvar</button><button class="btn sec" data-fechar>Cancelar</button></div>`,
@@ -665,7 +665,7 @@ export async function iniciarProfessor(main, estado) {
     });
     const push = await estadoPush();
     if (push === 'ligado' || push === 'desligado') {
-      $('#av-push', el).innerHTML = '<div class="barra-ferramentas"><button class="btn sec peq" id="av-teste">🔔 Testar a notificação neste aparelho</button></div>';
+      $('#av-push', el).innerHTML = '<div class="barra-ferramentas"><button class="btn sec peq" id="av-teste">Testar a notificação neste aparelho</button></div>';
       $('#av-teste', el).onclick = async (ev) => {
         ev.target.disabled = true;
         try { await ligarPush(); const r = await testarPush(); toast(r.enviadas ? 'Teste enviado! Ele chega em alguns segundos.' : 'O teste não saiu. Tente de novo.'); }
